@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Shield, CheckCircle } from "lucide-react";
-import { ReportsArray as ReportsType } from "@/types/getReports";
 import toast from "react-hot-toast";
 import { ReportsArray } from "@/types/getReports";
 import { getReports } from "@/services/admin/getReports";
