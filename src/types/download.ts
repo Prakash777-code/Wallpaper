@@ -1,9 +1,9 @@
 export class DownloadResponse {
-  downloads!: Downloads[];
+  downloads!: GetDownloads[];
   totalResults!: number;
 }
 
-export class Downloads {
+export class GetDownloads {
   id!: number;
   imageUrl!: string;
 }

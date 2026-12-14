@@ -1,14 +1,11 @@
 import AuthPopup from "@/components/Ui/AuthPopup";
-import { generateImage } from "@/services/ai/genearteImage";
 import { getUserStatus } from "@/services/profile/status";
 import { favouriteAiGenerated } from "@/services/Wallpapers/favouriteAiGenerated";
 import { AiType } from "@/types/favouriteAi";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Crown } from "lucide-react";
-import { downloadWallpaper } from "@/services/Wallpapers/downloadWallpaper";
 import { generateWallpaper } from "@/services/Wallpapers/generateImage";
-import { saveToFavourite } from "@/services/Wallpapers/saveFavourites";
 
 export default function Ai() {
   const [prompt, setPrompt] = useState("");

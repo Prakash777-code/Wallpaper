@@ -1,6 +1,5 @@
 import CommunityWallpaperCard from "@/components/Cards/commuityCard";
 import AuthPopup from "@/components/Ui/AuthPopup";
-import { getUserStatus } from "@/services/profile/status";
 import { fetchCommunityWallpapers } from "@/services/Wallpapers/communityWallpapers";
 import { getFavouriteIds } from "@/services/Wallpapers/getFavouriteIds";
 import { getLikedWallpaperIds } from "@/services/Wallpapers/getLikedIds";

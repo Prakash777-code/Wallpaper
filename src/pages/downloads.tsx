@@ -1,11 +1,11 @@
 import AuthPopup from "@/components/Ui/AuthPopup";
 import { getDownload } from "@/services/Wallpapers/getDownloads";
-import { Downloads } from "@/types/download";
+import { GetDownloads } from "@/types/download";
 import router from "next/router";
 import { useEffect, useRef, useState } from "react";
 export default function Downloads() {
   console.log("Entered download page");
-  const [downloadedWallpapers, setDownloadedWallpapers] = useState<Downloads[]>(
+  const [downloadedWallpapers, setDownloadedWallpapers] = useState<GetDownloads[]>(
     [],
   );
   const [favouriteLoading, setFavouriteLoading] = useState(false);
