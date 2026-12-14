@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Shield, X, Trash2, CheckCircle } from "lucide-react";
-
+import { Shield, CheckCircle } from "lucide-react";
 import { getReports } from "@/services/admin/getReports";
 import toast from "react-hot-toast";
-import { Reports } from "@/types/getReports";
+import { ReportsArray } from "@/types/getReports";
 
 export default function Reports() {
-  const [reports, setReports] = useState<Reports[]>([]);
+  const [reports, setReports] = useState<ReportsArray[]>([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const observerRef = useRef<HTMLDivElement>(null);

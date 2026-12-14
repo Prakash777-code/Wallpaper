@@ -1,9 +1,9 @@
 export class GetReportResponse {
-  reports!: Reports[];
+  reports!: ReportsArray[];
   totalReports!: number;
 }
 
-export class Reports {
+export class ReportsArray {
   id!: number;
   user!: User;
   reporterId!: number;
