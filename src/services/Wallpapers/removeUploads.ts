@@ -1,12 +1,11 @@
 export const deletePost = async (id: number) => {
   let res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/pexels/upload/${id}`,
+    `${process.env.NEXT_PUBLIC_API_URL}/wallpaper/post/${id}`,
     {
       method: "DELETE",
       credentials: "include",
     },
   );
-
   if (res.status === 401) {
     const getRes = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/auth/refresh`,
@@ -24,7 +23,6 @@ export const deletePost = async (id: number) => {
         },
       };
     }
-
     if (!getRes.ok) {
       const data = await getRes.json();
       return {
@@ -33,18 +31,15 @@ export const deletePost = async (id: number) => {
         data,
       };
     }
-
     res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/pexels/upload/${id}`,
+      `${process.env.NEXT_PUBLIC_API_URL}/wallpaper/post/${id}`,
       {
         method: "DELETE",
         credentials: "include",
       },
     );
   }
-
   const data = await res.json();
-
   return {
     ok: res.ok,
     status: res.status,

@@ -1,65 +1,49 @@
 import AuthPopup from "@/components/Ui/AuthPopup";
 import { getUserStatus } from "@/services/profile/status";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/router";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 
 export default function Upload() {
-  console.log("UPLOAD COMPONENT RENDERED");
-
   const [imageTitle, setImageTitle] = useState("");
   const [image, setImage] = useState<File | null>(null);
   const [loader, setLoader] = useState(false);
   const [showAuthPopup, setShowAuthPopup] = useState(false);
-
-  useEffect(() => {
-    getStatus();
-  });
-
-  const getStatus = async () => {
-    const { status } = await getUserStatus();
-    if (status === 401) {
-      openAuthPopup();
-      return;
-    }
-  };
+  const uploadLock = useRef(false);
 
   const openAuthPopup = () => {
     setShowAuthPopup(true);
   };
 
-  const uploadWallpaper = async () => {
-    console.log("UPLOAD BUTTON CLICKED");
-    console.log("image:", image);
-    console.log("title:", imageTitle);
+  const router = useRouter();
 
+  const uploadWallpaper = async () => {
+    if (uploadLock.current) return;
     if (!image || !imageTitle) {
       toast.error("All fields are required");
       return;
     }
-
-    console.log("STARTING API CALL");
-
     const formData = new FormData();
     formData.append("image", image);
     formData.append("title", imageTitle);
-
+    uploadLock.current = true;
     try {
       setLoader(true);
-
       let res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/pexels/upload`,
+        `${process.env.NEXT_PUBLIC_API_URL}/wallpaper/upload`,
         {
           method: "POST",
           credentials: "include",
           body: formData,
         },
       );
-
+      if (res.ok) {
+        router.push("/community");
+        toast.success("Post uploaded");
+      }
       console.log("API STATUS:", res.status);
-
       if (res.status === 401) {
         console.log("ACCESS TOKEN EXPIRED");
-
         const refresh = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL}/auth/refresh`,
           {
@@ -67,45 +51,40 @@ export default function Upload() {
             credentials: "include",
           },
         );
-
         console.log("REFRESH STATUS:", refresh.status);
-
         if (refresh.status === 401) {
           toast.error("Session expired");
           return;
         }
-
-        res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/pexels/upload`, {
-          method: "POST",
-          credentials: "include",
-          body: formData,
-        });
-
-        console.log("RETRY STATUS:", res.status);
+        res = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/wallpaper/upload`,
+          {
+            method: "POST",
+            credentials: "include",
+            body: formData,
+          },
+        );
+        if (res.ok) {
+          router.push("/community");
+          toast.success("Post uploaded");
+        }
       }
-
       const data = await res.json();
-
       if (res.status === 409) {
         toast.error(data.message);
         return;
       }
-
       if (res.ok) {
         toast.success("Wallpaper uploaded");
       }
-
       if (!res.ok) {
         toast.error(data.message || "Upload failed");
         return;
       }
-
-      console.log("RESPONSE:", data);
-
-      console.log("RESPONSE:", data);
     } catch (error) {
       console.log("UPLOAD ERROR:", error);
     } finally {
+      uploadLock.current = false;
       setLoader(false);
     }
   };
@@ -193,9 +172,10 @@ export default function Upload() {
           <button
             type="button"
             onClick={uploadWallpaper}
-            className="mt-6 w-full cursor-pointer rounded-xl bg-purple-600 px-5 py-3 font-semibold text-white transition hover:bg-purple-500 active:scale-[0.98]"
+            disabled={loader}
+            className="mt-6 w-full cursor-pointer rounded-xl bg-purple-600 px-5 py-3 font-semibold text-white transition hover:bg-purple-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Upload Wallpaper
+            {loader ? "Uploading..." : "Upload Wallpaper"}
           </button>
         </div>
       </div>

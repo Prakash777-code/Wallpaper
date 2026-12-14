@@ -1,89 +1,78 @@
 import AuthPopup from "@/components/Ui/AuthPopup";
-import { getUserStatus } from "@/services/profile/status";
-import { clearAllDownloads } from "@/services/Wallpapers/clearDonwnloads";
-import { fetchDownloadedWallpapers } from "@/services/Wallpapers/fetchDownloads";
-import { removeFromDownloads } from "@/services/Wallpapers/removeDownload";
-import { saveToFavourite } from "@/services/Wallpapers/saveFavourites";
-import { PexelsBackendResponse } from "@/types/pexels";
+import { getDownload } from "@/services/Wallpapers/getDownloads";
+import { Downloads } from "@/types/download";
 import router from "next/router";
-import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import { useEffect, useRef, useState } from "react";
 export default function Downloads() {
   console.log("Entered download page");
-  const [downloadedWallpapers, setDownloadedWallpapers] = useState<
-    PexelsBackendResponse[]
-  >([]);
+  const [downloadedWallpapers, setDownloadedWallpapers] = useState<Downloads[]>(
+    [],
+  );
   const [favouriteLoading, setFavouriteLoading] = useState(false);
   const [showAuthPopup, setShowAuthPopup] = useState(false);
 
   const [loading, setLoading] = useState(false);
 
-  const checkAuthentication = async () => {
-    const { status } = await getUserStatus();
-    if (status === 401) {
-      setShowAuthPopup(true);
-      return;
-    }
-  };
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const observerRef = useRef<HTMLDivElement>(null);
+  const loadingRef = useRef(false);
 
-  useEffect(() => {
-    checkAuthentication();
-  }, []);
-
-  const getDownloadedWallpapers = async () => {
-    console.log("Download wallpaper function called");
+  const getDownloaded = async (page: number) => {
+    if (loadingRef.current) return;
     try {
+      loadingRef.current = true;
       setLoading(true);
-      const { ok, status, data } = await fetchDownloadedWallpapers();
-
+      const { ok, status, data } = await getDownload(page);
       if (!ok) {
         console.log("Error in api");
         return;
       }
-      setDownloadedWallpapers(data.data);
+      const newPosts = data.data.downloads;
+      if (page === 1) {
+        setDownloadedWallpapers(newPosts);
+      } else {
+        setDownloadedWallpapers((prev) => [...prev, ...newPosts]);
+      }
     } catch (error) {
       console.log(error);
     } finally {
+      loadingRef.current = false;
       setLoading(false);
     }
   };
 
   useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (
+          entries[0].isIntersecting &&
+          !loadingRef.current &&
+          !loading &&
+          hasMore
+        ) {
+          const nextPage = page + 1;
+          if (downloadedWallpapers.length < page * 10) return;
+          setPage(nextPage);
+          getDownload(nextPage);
+        }
+      },
+      {
+        threshold: 0,
+        rootMargin: "200px",
+      },
+    );
+    const element = observerRef.current;
+    if (element) {
+      observer.observe(element);
+    }
+    return () => observer.disconnect();
+  }, [loading, hasMore, page]);
+
+  useEffect(() => {
     console.log("Downloads mounted");
-    getDownloadedWallpapers();
-  }, []);
-
-  const handleFavourites = async (wallpaper: PexelsBackendResponse) => {
-    try {
-      setFavouriteLoading(true);
-      const { ok, status, data } = await saveToFavourite(wallpaper);
-      if (status === 429) {
-        toast.error("Too many request. Please try again later");
-        return;
-      }
-      if (status === 409) {
-        toast.error("Wallpaper is already in your favourites");
-        return;
-      }
-      if (ok) {
-        toast.success(data.message);
-      } else {
-        toast.error(data.message);
-      }
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setFavouriteLoading(false);
-    }
-  };
-
-  const deleteDownload = async (wallpaerId: number, imageUrl: string) => {
-    const { ok, data } = await removeFromDownloads(wallpaerId, imageUrl);
-    if (ok) {
-      getDownloadedWallpapers();
-      toast.success(data.message);
-    }
-  };
+    getDownloaded(page);
+  }, [page]);
 
   return (
     <main className="min-h-screen bg-black px-5 py-8 text-white md:px-8 lg:px-10">
@@ -131,7 +120,7 @@ export default function Downloads() {
           <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
             {downloadedWallpapers.map((wallpaper) => (
               <div
-                key={wallpaper.wallpaperId}
+                key={wallpaper.id}
                 className="group relative overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 transition duration-300 hover:-translate-y-1 hover:border-purple-500/40"
               >
                 <div className="relative h-[420px] overflow-hidden">
@@ -141,43 +130,11 @@ export default function Downloads() {
                   >
                     <img
                       src={wallpaper.imageUrl}
-                      alt={wallpaper.photographer}
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     />
                   </div>
 
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
-
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleFavourites(wallpaper);
-                    }}
-                    disabled={favouriteLoading}
-                    className="absolute left-4 top-4 z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-black/50 text-lg backdrop-blur-md transition hover:scale-110 hover:bg-red-500 disabled:cursor-not-allowed"
-                  >
-                    ❤️
-                  </button>
-
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteDownload(wallpaper.wallpaperId, wallpaper.imageUrl);
-                    }}
-                    className="absolute right-4 top-4 z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-black/50 text-sm text-white backdrop-blur-md transition hover:scale-110 hover:bg-red-500"
-                  >
-                    ✕
-                  </button>
-
-                  <div className="absolute bottom-0 left-0 z-10 w-full p-5">
-                    <h2 className="text-lg font-bold text-white">
-                      {wallpaper.photographer}
-                    </h2>
-
-                    <p className="mt-1 text-xs text-zinc-400">
-                      Downloaded wallpaper
-                    </p>
-                  </div>
                 </div>
               </div>
             ))}

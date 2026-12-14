@@ -1,7 +1,7 @@
 import { AiType } from "@/types/favouriteAi";
 
 export const favouriteAiGenerated = async (wallpaper: AiType) => {
-  let res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/favourites`, {
+  let res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/wallpaper`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -39,7 +39,7 @@ export const favouriteAiGenerated = async (wallpaper: AiType) => {
         data,
       };
     }
-    res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/favourites`, {
+    res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/wallpaper`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

@@ -1,8 +1,10 @@
-export const fetchCommunityWallpapers = async () => {
-  let res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/pexels/uploaded`, {
-    credentials: "include",
-  });
-
+export const getDownload = async (page: number) => {
+  let res = await fetch(
+    `${process.env.NEXT_PUBLIC_API_URL}/wallpaper/downloads?page=${page}&limit=10`,
+    {
+      credentials: "include",
+    },
+  );
   if (res.status === 401) {
     const getRes = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/auth/refresh`,
@@ -20,7 +22,6 @@ export const fetchCommunityWallpapers = async () => {
         },
       };
     }
-
     if (!getRes.ok) {
       const data = await getRes.json();
       return {
@@ -29,14 +30,14 @@ export const fetchCommunityWallpapers = async () => {
         data,
       };
     }
-
-    res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/pexels/uploaded`, {
-      credentials: "include",
-    });
+    res = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/wallpaper/downloads?page=${page}&limit=10`,
+      {
+        credentials: "include",
+      },
+    );
   }
-
   const data = await res.json();
-
   return {
     ok: res.ok,
     status: res.status,

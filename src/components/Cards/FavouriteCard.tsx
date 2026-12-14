@@ -1,8 +1,8 @@
-import { favourites } from "@/types/favourites";
-import { downloadWallpaper } from "@/services/Wallpapers/downloadWallpaper";
+import { downloadWallpaper } from "@/services/Wallpapers/donwload";
+import { GetFavourites } from "@/types/getFavourites";
 
 type FavouriteWallpaperCardProps = {
-  wallpaper: favourites;
+  wallpaper: GetFavourites;
   unfavourite: (wallpaperId: string) => void;
 };
 

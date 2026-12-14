@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Crown } from "lucide-react";
 import { downloadWallpaper } from "@/services/Wallpapers/downloadWallpaper";
+import { generateWallpaper } from "@/services/Wallpapers/generateImage";
+import { saveToFavourite } from "@/services/Wallpapers/saveFavourites";
 
 export default function Ai() {
   const [prompt, setPrompt] = useState("");
@@ -53,7 +55,7 @@ export default function Ai() {
       setLoading(true);
       setImageLoading(true);
       setImageUrl("");
-      const { ok, status, data } = await generateImage(prompt);
+      const { ok, status, data } = await generateWallpaper(prompt);
 
       if (status === 429) {
         if (data.limit && data.used >= data.limit) {
@@ -285,9 +287,9 @@ export default function Ai() {
 
                     <button
                       type="button"
-                      onClick={()=>{
-                        showComingSoonToast
-                        setShowUpgrade(false)
+                      onClick={() => {
+                        showComingSoonToast;
+                        setShowUpgrade(false);
                       }}
                       className="mt-7 w-full cursor-pointer rounded-xl bg-purple-600 py-3 text-sm font-semibold text-white transition-all duration-300 hover:bg-purple-500 hover:shadow-lg hover:shadow-purple-600/30 active:scale-95"
                     >
@@ -345,9 +347,9 @@ export default function Ai() {
 
                     <button
                       type="button"
-                      onClick={()=>{
-                        showComingSoonToast
-                        setShowUpgrade(false)
+                      onClick={() => {
+                        showComingSoonToast;
+                        setShowUpgrade(false);
                       }}
                       className="mt-7 w-full cursor-pointer rounded-xl border border-pink-500/40 bg-pink-500/10 py-3 text-sm font-semibold text-pink-400 transition-all duration-300 hover:bg-pink-500 hover:text-white hover:shadow-lg hover:shadow-pink-500/20 active:scale-95"
                     >

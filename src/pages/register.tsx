@@ -13,31 +13,26 @@ export default function Register() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!name || !email || !password) {
       toast.error("All fileds are required to register");
       return;
     }
-
     if (password.length < 6) {
       toast.error("Password must be at least of 6 characters");
       return;
     }
-
     try {
       setLoading(true);
       const { ok, status, data } = await userRegister(name, email, password);
-
       if (status === 429) {
         toast.error(data.message);
         return;
       }
-
       if (ok) {
         toast.success("You are ready to login");
         router.push("/login");
       } else {
-        toast.error(data.message);
+        toast.error(data.message || "Registeration failed");
       }
     } catch (error) {
       console.log(error);

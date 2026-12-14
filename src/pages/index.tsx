@@ -1,37 +1,59 @@
-import { useEffect, useState } from "react";
-import { PexelsBackendResponse, PexelsPhoto } from "@/types/pexels";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import toast from "react-hot-toast";
-import { getPexelsWallpaper } from "@/services/Wallpapers/pexelsWallpaper";
+import { getWallpapers } from "@/services/Wallpapers/pexelsWallpaper";
 import { saveToFavourite } from "@/services/Wallpapers/saveFavourites";
 import { getUserProfile } from "@/services/profile/fetchProfile";
 import WallpaperCard from "@/components/Cards/WallpaperCard";
 import AuthPopup from "@/components/Ui/AuthPopup";
 import { UserProfile } from "@/types/profile";
-import { checkLoadMore } from "@/services/Wallpapers/loadMore";
-import { getUserStatus } from "@/services/profile/status";
-import { fetchCommunityWallpapers } from "@/services/Wallpapers/coomunityWallpapers";
-import { CommunityResponse } from "@/types/community";
+import { fetchCommunityWallpapers } from "@/services/Wallpapers/communityWallpapers";
+import { CommunityWallpapers } from "@/types/community";
+import { Wallpapers } from "@/types/pexels";
+import { AddToFavourite } from "@/types/addToFavourite";
+import { getFavouriteIds } from "@/services/Wallpapers/getFavouriteIds";
+import { unfavouriteWallpaper } from "@/services/Wallpapers/unfavourite";
+import { Bell, LayoutDashboard } from "lucide-react";
 
 export default function Home() {
-  const [wallpaper, setWallpaper] = useState<PexelsBackendResponse[]>([]);
+  const [wallpaper, setWallpaper] = useState<Wallpapers[]>([]);
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState("cars");
   const [favouriteLoading, setFavouriteLoading] = useState(false);
   const [userName, setUserName] = useState("");
   const [page, setPage] = useState(1);
+  const [communityPage, setCommunityPage] = useState(1);
+  const [communityLoading, setCommunityLoading] = useState(false);
   const [showAuthPopup, setShowAuthPopup] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const observerRef = useRef<HTMLDivElement>(null);
   const [profile, setProfile] = useState<UserProfile>();
   const [isVisible, setIsVisible] = useState(false);
   const [upgradePopup, setUpgradePopup] = useState(false);
   const [communityWallpapers, setCommunityWallpapers] = useState<
-    CommunityResponse[]
+    CommunityWallpapers[]
   >([]);
   const [wallpaperSource, setWallpaperSource] = useState<
     "pexels" | "wallverse"
   >("pexels");
-
+  const [favouriteIds, setFavouriteIds] = useState<number[]>([]);
+  const [communityHasMore, setCommunityHasMore] = useState(true);
+  const [communityFavouriteIds, setCommunityFavouriteIds] = useState<number[]>(
+    [],
+  );
   const router = useRouter();
+  /*  const userRole =
+    typeof router.query.role === "string" ? router.query.role : ""; */
+
+  const loader = wallpaperSource === "pexels" ? loading : communityLoading;
+
+  const hasNext = wallpaperSource === "pexels" ? hasMore : communityHasMore;
+
+  const [userRole, setUserRole] = useState("");
+
+  useEffect(() => {
+    setUserRole(localStorage.getItem("role") || "");
+  }, []);
 
   useEffect(() => {
     const toggleVisibility = () => {
@@ -77,42 +99,75 @@ export default function Home() {
   };
 
   useEffect(() => {
-    console.log("Entered useeffect");
+    setPage(1);
+    setCommunityPage(1);
+
+    setWallpaper([]);
+    setCommunityWallpapers([]);
+
+    setHasMore(true);
+    setCommunityHasMore(true);
+
+    setFavouriteIds([]);
+    setCommunityFavouriteIds([]);
+  }, [query, wallpaperSource]);
+
+  useEffect(() => {
+    if (wallpaperSource !== "wallverse") return;
+
+    getCommunityWallpapers();
+  }, [communityPage, wallpaperSource]);
+  useEffect(() => {
+    if (wallpaperSource !== "pexels") return;
+
     if (!query.trim()) {
-      console.log("query is empty");
+      setWallpaper([]);
+      setHasMore(false);
       return;
     }
+
     const controller = new AbortController();
+
     const timer = setTimeout(async () => {
-      console.log("Calling api");
       try {
         setLoading(true);
-        const { ok, status, data } = await getPexelsWallpaper(
+
+        const { ok, data } = await getWallpapers(
           query,
           page,
           controller.signal,
         );
 
-        console.log(data.data);
-
-        if (status === 429) {
-          toast.error(data.message);
-          return;
-        }
-
         if (!ok) {
           toast.error(data.message);
           return;
         }
-        if (page === 1) {
-          setWallpaper(data.data);
-        } else {
-          setWallpaper((prev) => [...prev, ...data.data]);
+
+        const newWallpapers = data.data.data;
+
+        setWallpaper((prev) =>
+          page === 1 ? newWallpapers : [...prev, ...newWallpapers],
+        );
+
+        setHasMore(newWallpapers.length === 16);
+
+        const ids = newWallpapers.map((post: Wallpapers) => post.wallpaperId);
+
+        const favRes = await getFavouriteIds(ids);
+
+        if (favRes.ok) {
+          setFavouriteIds((prev) => [
+            ...new Set([...prev, ...favRes.data.data.map(Number)]),
+          ]);
         }
       } catch (error) {
-        console.log(error);
+        if (!controller.signal.aborted) {
+          console.log(error);
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }, 500);
 
@@ -120,89 +175,107 @@ export default function Home() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, page]);
+  }, [query, page, wallpaperSource]);
 
-  const handleFavourites = async (wallpaper: PexelsBackendResponse) => {
-    try {
-      const { ok, status } = await getUserStatus();
-      if (!ok && status === 401) {
-        openAuthPopup();
-        return;
-      }
-    } catch (error) {
-      console.log(error);
-    }
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0].isIntersecting) return;
+
+        if (wallpaperSource === "pexels") {
+          if (!loading && hasMore) {
+            setPage((prev) => prev + 1);
+          }
+        } else {
+          if (!communityLoading && communityHasMore) {
+            setCommunityPage((prev) => prev + 1);
+          }
+        }
+      },
+      {
+        threshold: 0,
+        rootMargin: "200px",
+      },
+    );
+
+    const element = observerRef.current;
+
+    if (element) observer.observe(element);
+
+    return () => observer.disconnect();
+  }, [wallpaperSource, loading, communityLoading, hasMore, communityHasMore]);
+
+  const handleFavourites = async (wallpaper: AddToFavourite) => {
+    const isFavourite =
+      wallpaperSource === "pexels"
+        ? favouriteIds.includes(wallpaper.wallpaperId)
+        : communityFavouriteIds.includes(wallpaper.wallpaperId);
+
     try {
       setFavouriteLoading(true);
 
-      const { ok, status, data } = await saveToFavourite(wallpaper);
+      const { ok, data } = isFavourite
+        ? await unfavouriteWallpaper(wallpaper.wallpaperId.toString())
+        : await saveToFavourite(wallpaper);
 
-      if (status === 401) {
-        openAuthPopup();
+      if (!ok) {
+        toast.error(data.message || "Something went wrong");
         return;
       }
 
-      if (status === 429) {
-        toast("Too many requets, try again later", {
-          style: {
-            background: "#09090b",
-            color: "#fff",
-            border: "1px solid #27272a",
-          },
-        });
-        return;
-      }
+      const updateFavouriteIds =
+        wallpaperSource === "pexels"
+          ? setFavouriteIds
+          : setCommunityFavouriteIds;
 
-      if (status === 409) {
-        toast.error("Wallpaper is already in your favourites");
-        return;
-      }
-
-      if (ok) {
-        toast.success(data.message);
-      } else {
-        toast.error(data.message);
-      }
+      updateFavouriteIds((prev) =>
+        isFavourite
+          ? prev.filter((id) => id !== wallpaper.wallpaperId)
+          : [...prev, wallpaper.wallpaperId],
+      );
     } catch (error) {
       console.log(error);
+      toast.error("Something went wrong");
     } finally {
       setFavouriteLoading(false);
     }
   };
-
   const openAuthPopup = () => {
     setShowAuthPopup(true);
   };
-
-  const handleLoadMore = async () => {
-    try {
-      const { ok, status } = await checkLoadMore();
-      if (!ok && status === 401) {
-        openAuthPopup();
-        return;
-      }
-      if (status === 200) {
-        setPage((prev) => prev + 1);
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
   const getCommunityWallpapers = async () => {
     try {
-      setLoading(true);
-      const { ok, status, data } = await fetchCommunityWallpapers();
-      if (ok) {
-        setCommunityWallpapers(data.data);
+      setCommunityLoading(true);
+
+      const { ok, data } = await fetchCommunityWallpapers(communityPage);
+
+      if (!ok) return;
+
+      const newWallpapers = data.data;
+
+      setCommunityWallpapers((prev) =>
+        communityPage === 1 ? newWallpapers : [...prev, ...newWallpapers],
+      );
+
+      setCommunityHasMore(newWallpapers.length === 16);
+
+      const postIds = newWallpapers.map((post: CommunityWallpapers) => post.id);
+
+      const favRes = await getFavouriteIds(postIds);
+
+      if (favRes.ok) {
+        setCommunityFavouriteIds((prev) => [
+          ...new Set([...prev, ...favRes.data.data.map(Number)]),
+        ]);
       }
     } catch (error) {
       console.log(error);
     } finally {
-      setLoading(false);
+      setCommunityLoading(false);
     }
   };
-
+  console.log("WALLPAPER:", wallpaper);
+  console.log("FIRST ITEM:", wallpaper[0]);
   return (
     <main className="min-h-screen bg-black text-white">
       <div className="flex min-h-screen">
@@ -225,6 +298,25 @@ export default function Home() {
             </div>
 
             <div className="ml-auto flex shrink-0 items-center gap-4">
+              {userRole === "ADMIN" && (
+                <button
+                  onClick={() => router.push("/admin")}
+                  className="flex items-center gap-2 rounded-full bg-purple-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-purple-700 cursor-pointer"
+                  title="Dashboard"
+                >
+                  <LayoutDashboard className="h-5 w-5" />
+                  Dashboard
+                </button>
+              )}
+
+              <button
+                onClick={() => router.push("/notification")}
+                className="relative flex h-10 w-10 items-center justify-center rounded-full bg-zinc-900 text-zinc-300 transition hover:bg-zinc-800 hover:text-white cursor-pointer"
+                title="Notifications"
+              >
+                <Bell className="h-5 w-5" />
+              </button>
+
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500 text-sm font-bold">
                 {userName ? userName.charAt(0).toUpperCase() : "❤️"}
               </div>
@@ -403,6 +495,7 @@ export default function Home() {
                     key={photo.wallpaperId}
                     photo={photo}
                     favouriteLoading={favouriteLoading}
+                    isFavourite={favouriteIds.includes(photo.wallpaperId)}
                     handleFavourites={handleFavourites}
                     openAuthPopup={() => setShowAuthPopup(true)}
                   />
@@ -419,40 +512,41 @@ export default function Home() {
                       photographer: photo.userName,
                     }}
                     favouriteLoading={favouriteLoading}
+                    isFavourite={communityFavouriteIds.includes(photo.id)}
                     handleFavourites={handleFavourites}
                     openAuthPopup={() => setShowAuthPopup(true)}
                   />
                 ))}
             </div>
-
-            {!loading && wallpaper.length === 0 && (
-              <div className="flex min-h-[300px] items-center justify-center">
-                <div className="text-center">
-                  <div className="mb-4 text-5xl">🔍</div>
-
-                  <h3 className="text-xl font-semibold">No wallpapers found</h3>
-
-                  <p className="mt-2 text-zinc-500">
-                    Try searching for something else.
-                  </p>
+            {!loading &&
+              (wallpaperSource === "pexels"
+                ? wallpaper.length === 0
+                : communityWallpapers.length === 0) && (
+                <div className="flex min-h-[300px] items-center justify-center">
+                  <div className="text-center">
+                    <div className="mb-4 text-5xl">🔍</div>
+                    <h3 className="text-xl font-semibold">
+                      No wallpapers found
+                    </h3>
+                    <p className="mt-2 text-zinc-500">
+                      Try searching for something else.
+                    </p>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            <div className="mt-12 flex justify-center">
-              <button
-                onClick={handleLoadMore}
-                disabled={loading}
-                className="group flex cursor-pointer items-center gap-3 rounded-full border border-purple-600 px-8 py-3.5 font-medium text-purple-400 transition duration-300 hover:bg-purple-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {loading ? "Loading..." : "Load More"}
+            <div ref={observerRef} className="mt-12 flex justify-center py-6">
+              {loading && (
+                <div className="h-8 w-8 animate-spin rounded-full border-4 border-purple-600 border-t-transparent" />
+              )}
 
-                {!loading && (
-                  <span className="transition group-hover:translate-y-1">
-                    ↓
-                  </span>
+              {!loader &&
+                !hasNext &&
+                (wallpaperSource === "pexels"
+                  ? wallpaper.length > 0
+                  : communityWallpapers.length > 0) && (
+                  <p className="text-gray-500">No more wallpapers</p>
                 )}
-              </button>
             </div>
           </section>
         </div>

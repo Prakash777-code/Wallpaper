@@ -1,38 +1,39 @@
 import { handleUserLogin } from "@/services/auth/login";
+import { ok } from "assert";
 import { useRouter } from "next/router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [userRole, setUserRole] = useState("");
 
   const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!email || !password) {
       toast.error("Email and password are required to login");
       return;
     }
-
     try {
       setLoading(true);
-      const { ok, status, data } = await handleUserLogin(email, password);
-      if (status === 429) {
-        toast.error("Too many request, try again later");
-        return;
-      }
-      if (ok) {
-        router.replace("/");
+      const res = await handleUserLogin(email, password);
+      if (res.ok) {
+        localStorage.setItem("role", res.data.role);
+        const userRole = localStorage.getItem("role");
+        console.log("USER ROLE ", userRole);
+        router.push(`/?role=${userRole}`);
+      } else if (res.status === 429) {
+        toast.error("Too many requests, try again later");
       } else {
-        toast.error("Invalid email or password");
-        return;
+        toast.error(res.data.message || "Login failed");
       }
     } catch (error) {
       console.log(error);
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }

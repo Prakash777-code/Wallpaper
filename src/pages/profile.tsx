@@ -1,37 +1,26 @@
 import { getUserProfile } from "@/services/profile/fetchProfile";
-import { UserProfile } from "@/types/profile";
+import { UploadedWallpaper, UserProfile } from "@/types/profile";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { logout } from "@/services/auth/logout";
-import { editUserName } from "@/services/profile/editName";
 import { updatePassword } from "@/services/profile/updatePassword";
 import AuthPopup from "@/components/Ui/AuthPopup";
-import EditNameCard from "@/components/Profile/EditNameCard";
 import UpdatePasswordCard from "@/components/Profile/UpdatePasswordCard";
-import { getUserStatus } from "@/services/profile/status";
-import { CommunityResponse } from "@/types/community";
-import { UserUploadedResponse } from "@/types/userUploaded";
-import { fetchUserUploadedWallpaper } from "@/services/Wallpapers/userUploadedWallpapers";
 import { Download, Heart, Trash2, Upload } from "lucide-react";
-import { getUserPrompts } from "@/services/profile/userPrompts";
 import { deletePost } from "@/services/Wallpapers/removeUploads";
 
 export default function Profile() {
   const [profile, setProfile] = useState<UserProfile>();
+  const [posts, setPosts] = useState<UploadedWallpaper>();
   const [loading, setLoading] = useState(false);
   const [showAuthPopup, setShowAuthPopup] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [isEditingName, setIsEditingName] = useState(false);
   const [editLoader, setEditLoader] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [updatePasswordLoader, setUpdatePasswordLoader] = useState(false);
-  const [uploadedWallpapers, setUploadedWallpapers] = useState<
-    UserUploadedResponse[]
-  >([]);
   const [showPrompts, setShowPrompts] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState<number | null>(null);
   const [prompts, setPrompts] = useState<{ prompt: string }[]>([]);
@@ -41,29 +30,8 @@ export default function Profile() {
   const router = useRouter();
 
   useEffect(() => {
-    getStatus();
-  });
-  const getStatus = async () => {
-    const { status } = await getUserStatus();
-    if (status === 401) {
-      openAuthPopup();
-    }
-  };
-  useEffect(() => {
     fetchProfile();
   }, []);
-
-  useEffect(() => {
-    if (profile?.userId) {
-      getUserUploadedWallpaper(profile.userId);
-    }
-  }, [profile?.userId]);
-
-  useEffect(() => {
-    if (profile?.userId) {
-      fetchPrompts(profile.userId);
-    }
-  }, [profile?.userId]);
 
   const openAuthPopup = () => {
     setShowAuthPopup(true);
@@ -74,6 +42,7 @@ export default function Profile() {
       localStorage.clear();
       const { ok, data } = await logout();
       if (ok) {
+        localStorage.removeItem("role");
         toast.success(data.message);
         router.push("/login");
       } else {
@@ -84,25 +53,7 @@ export default function Profile() {
     }
   };
 
-  const fetchPrompts = async (userId: number) => {
-    try {
-      const { ok, status, data } = await getUserPrompts(userId);
-      if (ok) {
-        setPrompts(data.prompts ?? []);
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
   const fetchProfile = async () => {
-    const { ok, status } = await getUserStatus();
-    if (!ok) {
-      if (status === 401) {
-        openAuthPopup();
-        return;
-      }
-    }
     try {
       setLoading(true);
       const { ok, status, data } = await getUserProfile();
@@ -112,7 +63,7 @@ export default function Profile() {
         }
         return;
       }
-      console.log("User response", data);
+      console.log("PROFILE RESPONSE ", data);
       setProfile(data.data);
     } catch (error) {
       console.log(error);
@@ -169,33 +120,23 @@ export default function Profile() {
     setConfirmPassword("");
   };
 
-  const getUserUploadedWallpaper = async (userId: number) => {
-    console.log("getUserUploadedWallpaper CALLED");
-    try {
-      const { ok, status, data } = await fetchUserUploadedWallpaper(userId);
-
-      if (ok) {
-        console.log("RESPONSE", ok);
-        setUploadedWallpapers(data.data);
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
   const deleteUserUpload = async (id: number) => {
     try {
       setDeleteLoader(true);
-
       const { ok, data } = await deletePost(id);
-
       if (ok) {
         toast.success(data.message);
-
-        setUploadedWallpapers((previous) =>
-          previous.filter((wallpaper) => wallpaper.id !== id),
+        setProfile((previous) =>
+          previous
+            ? {
+                ...previous,
+                uploadedWallpapers: previous.uploadedWallpapers.filter(
+                  (wallpaper) => wallpaper.id !== id,
+                ),
+                totalUploads: previous.totalUploads - 1,
+              }
+            : previous,
         );
-
         setShowDeletePopup(false);
         setDeleteId(null);
       } else {
@@ -208,6 +149,9 @@ export default function Profile() {
       setDeleteLoader(false);
     }
   };
+
+  const uploadedWallpapers = profile?.uploadedWallpapers ?? [];
+  const promptsArray = profile?.prompts ?? [];
 
   return (
     <main className="min-h-screen bg-black text-white">
@@ -432,14 +376,14 @@ export default function Profile() {
 
           {showPrompts && (
             <div className="mt-6 space-y-3">
-              {prompts.length === 0 ? (
+              {promptsArray.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-6 text-center">
                   <p className="text-sm text-zinc-500">
                     You haven't generated any AI wallpapers yet.
                   </p>
                 </div>
               ) : (
-                prompts.map((item, index) => (
+                promptsArray.map((item, index) => (
                   <div
                     key={index}
                     className="group flex items-start gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 transition-all duration-300 hover:border-purple-500/30 hover:bg-zinc-900"
@@ -521,7 +465,7 @@ export default function Profile() {
                 >
                   <img
                     src={photo.imageUrl}
-                    alt="Uploaded wallpaper"
+                    alt={photo.title}
                     className="h-64 w-full object-cover transition duration-500 group-hover:scale-110"
                   />
 

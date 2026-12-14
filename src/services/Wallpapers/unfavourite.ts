@@ -1,14 +1,20 @@
 export const unfavouriteWallpaper = async (wallpaperId: string) => {
-  let res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/favourites/${wallpaperId}`, {
-    method: "DELETE",
-    credentials: "include",
-  });
+  let res = await fetch(
+    `${process.env.NEXT_PUBLIC_API_URL}/wallpaper/unfavourite/${wallpaperId}`,
+    {
+      method: "DELETE",
+      credentials: "include",
+    },
+  );
 
   if (res.status === 401) {
-    const deleteRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/refresh`, {
-      method: "POST",
-      credentials: "include",
-    });
+    const deleteRes = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/auth/refresh`,
+      {
+        method: "POST",
+        credentials: "include",
+      },
+    );
     if (deleteRes.status === 401) {
       return {
         ok: false,
@@ -27,10 +33,13 @@ export const unfavouriteWallpaper = async (wallpaperId: string) => {
       };
     }
 
-    res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/favourites/${wallpaperId}`, {
-      method: "DELETE",
-      credentials: "include",
-    });
+    res = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/wallpaper/unfavourite/${wallpaperId}`,
+      {
+        method: "DELETE",
+        credentials: "include",
+      },
+    );
   }
   const data = await res.json();
 

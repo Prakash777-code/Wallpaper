@@ -1,19 +1,10 @@
-export interface PexelsPhoto {
-  id: number;
+export class GetWallpaperResponse {
+  wallpapers!: Wallpapers[];
+  totalResults!: number;
+}
+
+export interface Wallpapers {
+  wallpaperId: number;
+  imageUrl: string;
   photographer: string;
-  src: {
-    large: string;
-    portrait: string;
-    original: string;
-  };
-}
-
-export interface PexelsResponse {
-  photos: PexelsPhoto[];
-}
-
-export interface PexelsBackendResponse{
-  wallpaperId:number,
-  imageUrl:string,
-  photographer:string
 }
