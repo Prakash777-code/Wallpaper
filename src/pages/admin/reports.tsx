@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Shield, CheckCircle } from "lucide-react";
-import { getReports } from "@/services/admin/getReports";
+import { ReportsArray as ReportsType } from "@/types/getReports";
 import toast from "react-hot-toast";
 import { ReportsArray } from "@/types/getReports";
+import { getReports } from "@/services/admin/getReports";
 
 export default function Reports() {
   const [reports, setReports] = useState<ReportsArray[]>([]);
