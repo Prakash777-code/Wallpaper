@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Shield, CheckCircle } from "lucide-react";
 import toast from "react-hot-toast";
-import { ReportsArray } from "@/types/getReports";
+import { ReportsArray } from "@/types/getBackendReports.";
 import { getReports } from "@/services/admin/getReports";
 
 export default function Reports() {
