@@ -25,7 +25,7 @@ export default function Login() {
         localStorage.setItem("role", res.data.role);
         const userRole = localStorage.getItem("role");
         console.log("USER ROLE ", userRole);
-        router.push(`/?role=${userRole}`);
+        router.replace(`/?role=${userRole}`);
       } else if (res.status === 429) {
         toast.error("Too many requests, try again later");
       } else {

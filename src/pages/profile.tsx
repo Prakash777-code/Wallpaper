@@ -44,7 +44,7 @@ export default function Profile() {
       if (ok) {
         localStorage.removeItem("role");
         toast.success(data.message);
-        router.push("/login");
+        router.replace("/login");
       } else {
         toast.error(data.message);
       }
