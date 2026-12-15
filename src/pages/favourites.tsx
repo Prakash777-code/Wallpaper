@@ -27,19 +27,7 @@ export default function Favourites() {
 
   useEffect(() => {
     const userState = async () => {
-      try {
-        const { ok, status } = await getUserStatus();
-        if (!ok && status === 401) {
-          openAuthPopup();
-          return;
-        }
-        if (ok) {
-          fetchFavourites(1);
-        }
-      } catch (error) {
-        console.error(error);
-        toast.error("Something went wrong");
-      }
+      fetchFavourites(1);
     };
     userState();
   }, []);
